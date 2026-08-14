@@ -4,7 +4,7 @@
 \alias{calc_alphadiv}
 \title{Calculate alpha diversity per sampling event}
 \usage{
-calc_alphadiv(dat)
+calc_alphadiv(dat, taxon_group = NULL)
 }
 \arguments{
 \item{dat}{A list with at least two elements:
@@ -15,17 +15,28 @@ event and a column \code{eventID}.
 columns \code{eventID} and \code{taxonID}, where each row represents
 the occurrence of a taxon in an event.
 }}
+
+\item{taxon_group}{An optional character string giving the name of a column
+in \code{dat$occurrence} that assigns each taxon to a group (guild), e.g.
+created with \code{\link{add_taxon_group}}. If \code{NULL} (the default),
+alpha diversity is calculated over all taxa.}
 }
 \value{
 The input list \code{dat} with its \code{event} component modified:
 a numeric column \code{alphadiv} is added, giving the number of distinct
 taxa (\code{taxonID}) recorded for each \code{eventID}. Events with no
 occurrences receive \code{alphadiv = 0}.
+
+If \code{taxon_group} is given, one column per group is added instead,
+named \code{alphadiv_<group>}. Events without records of a group receive
+\code{0}. Occurrences with a missing (\code{NA}) group value are ignored.
 }
 \description{
 This function calculates alpha diversity (number of distinct taxa) for
 each sampling event based on the \code{occurrence} table, and attaches the
 result as a new column \code{alphadiv} to the \code{event} table.
+Optionally, alpha diversity is calculated separately for each taxon group
+(guild).
 }
 \details{
 Alpha diversity is computed as the count of distinct \code{taxonID}
@@ -36,4 +47,13 @@ values are left-joined to \code{dat$event} by \code{eventID}.
 dat <- calc_alphadiv(mzb)
 head(dat$event)
 
+# Separately per taxon group
+dat <- add_taxon_group(mzb, groups = list(Crustacea = c("Gammaridae",
+                                                        "Asellidae")))
+dat <- calc_alphadiv(dat, taxon_group = "taxonGroup")
+head(dat$event)
+
+}
+\seealso{
+\code{\link{add_taxon_group}}
 }

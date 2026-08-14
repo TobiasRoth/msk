@@ -4,7 +4,7 @@
 \alias{calc_indicator_index}
 \title{Normalize indicator values to a reference (base = 100)}
 \usage{
-calc_indicator_index(data, value_col, group_col, ref_value)
+calc_indicator_index(data, value_col, group_col, ref_value, by = NULL)
 }
 \arguments{
 \item{data}{A data frame or tibble containing the indicator values.}
@@ -17,6 +17,11 @@ to normalize (e.g. \code{"gammadiv"}).}
 
 \item{ref_value}{The value of \code{group_col} to use as the reference
 (e.g. \code{2012}). The indicator value for this group becomes 100.}
+
+\item{by}{An optional character vector naming further columns (e.g. a
+taxon group created with \code{\link{add_taxon_group}}). If given, the
+normalization is done separately within each combination of these
+columns, i.e. every taxon group gets its own reference of 100.}
 }
 \value{
 The input data frame with an additional column \code{index}, where
@@ -36,4 +41,15 @@ year) is set to 100 and all other values are expressed relative to it.
 gamma <- calc_gammadiv(mzb, group_by_col = "year")
 calc_indicator_index(gamma, "gammadiv", "year", ref_value = 2012)
 
+# One index per taxon group
+dat <- add_taxon_group(mzb, groups = list(Crustacea = c("Gammaridae",
+                                                        "Asellidae")))
+gamma <- calc_gammadiv(dat, group_by_col = "year",
+                       taxon_group = "taxonGroup")
+calc_indicator_index(gamma, "gammadiv", "year", ref_value = 2012,
+                     by = "taxonGroup")
+
+}
+\seealso{
+\code{\link{add_taxon_group}}
 }

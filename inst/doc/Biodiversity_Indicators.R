@@ -219,6 +219,79 @@ ggplot(gamma_indexed, aes(x = year, y = index)) +
     y     = "Index [2012 = 100]"
   )
 
+## ----guild-define-------------------------------------------------------------
+non_insects <- c(
+  "Amphipoda", "Ancylidae", "Asellidae", "Astacidae", "Bithyniidae",
+  "BRYOZOA", "Cambaridae", "Cnidaria", "CNIDARIA", "Corbiculidae",
+  "Dendrocoelidae", "Dreissenidae", "Dugesiidae", "Erpobdellidae",
+  "Gammaridae", "Glossiphoniidae", "Hirudidae (Tachet)", "Hydracarina",
+  "Hydrobiidae", "Lymnaeidae", "Nemathelminthes", "Neritidae",
+  "Oligochaeta", "Physidae", "Piscicolidae", "Planariidae", "Planorbidae",
+  "PORIFERA", "Sphaeriidae", "Valvatidae", "Viviparidae"
+)
+
+mzb_guild <- add_taxon_group(
+  mzb,
+  groups  = list(other = non_insects),
+  default = "Insecta"
+)
+
+table(mzb_guild$occurrence$taxonGroup)
+
+## ----guild-lookup, eval = FALSE-----------------------------------------------
+# lookup <- data.frame(
+#   taxonID    = c("Baetidae", "Gammaridae", "Chironomidae"),
+#   taxonGroup = c("Insecta", "Crustacea", "Insecta")
+# )
+# 
+# add_taxon_group(mzb, groups = lookup)
+
+## ----guild-event--------------------------------------------------------------
+mzb_guild <- mzb_guild %>%
+  calc_alphadiv(taxon_group = "taxonGroup") %>%
+  calc_abundance(taxon_group = "taxonGroup")
+
+mzb_guild$event %>%
+  select(eventID, year, alphadiv_Insecta, alphadiv_other,
+         abundance_Insecta, abundance_other) %>%
+  head()
+
+## ----guild-group-level--------------------------------------------------------
+calc_gammadiv(mzb_guild, group_by_col = "year", taxon_group = "taxonGroup")
+
+calc_betadiv(mzb_guild, group_by_col = "year", taxon_group = "taxonGroup")
+
+## ----guild-index--------------------------------------------------------------
+gamma_guild <- calc_gammadiv(
+  mzb_guild,
+  group_by_col = "year",
+  taxon_group  = "taxonGroup"
+)
+
+gamma_guild_indexed <- calc_indicator_index(
+  gamma_guild,
+  value_col = "gammadiv",
+  group_col = "year",
+  ref_value = 2012,
+  by        = "taxonGroup"
+)
+
+gamma_guild_indexed
+
+## ----guild-plot---------------------------------------------------------------
+ggplot(gamma_guild_indexed,
+       aes(x = year, y = index, colour = taxonGroup)) +
+  geom_hline(yintercept = 100, linetype = 2) +
+  geom_point(size = 2) +
+  geom_line() +
+  scale_x_continuous(breaks = campaigns) +
+  labs(
+    title  = "Gamma-Diversität MZB nach Artengruppe (Index)",
+    x      = "Zeitperiode",
+    y      = "Index [2012 = 100]",
+    colour = "Artengruppe"
+  )
+
 ## -----------------------------------------------------------------------------
 data("fisch")
 str(fisch, max.level = 1)

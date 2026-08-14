@@ -4,7 +4,7 @@
 \alias{calc_betadiv}
 \title{Calculate beta diversity (Simpson dissimilarity)}
 \usage{
-calc_betadiv(dat, group_by_col = NULL)
+calc_betadiv(dat, group_by_col = NULL, taxon_group = NULL)
 }
 \arguments{
 \item{dat}{A list with at least two elements:
@@ -19,21 +19,30 @@ columns \code{eventID} and \code{taxonID}.
 column in \code{dat$event} to group by (e.g. \code{"year"}).
 If \code{NULL} (the default), beta diversity is computed across all
 events without grouping.}
+
+\item{taxon_group}{An optional character string giving the name of a column
+in \code{dat$occurrence} that assigns each taxon to a group (guild), e.g.
+created with \code{\link{add_taxon_group}}. If given, beta diversity is
+computed separately within each group, i.e. only the taxa of that group
+are used to compare events. Occurrences with a missing (\code{NA}) group
+value are ignored.}
 }
 \value{
 A tibble with columns:
 \describe{
 \item{(grouping variable)}{If \code{group_by_col} is provided.}
+\item{(taxon group)}{If \code{taxon_group} is provided.}
 \item{betadiv_mean}{Mean pairwise Simpson dissimilarity.}
 \item{betadiv_q25}{First quartile (25th percentile).}
 \item{betadiv_q75}{Third quartile (75th percentile).}
 }
+Groups with fewer than two events yield \code{NA} for all three statistics.
 }
 \description{
 Calculates pairwise Simpson dissimilarity between sampling events,
-optionally grouped by a variable in the \code{event} table (e.g. year).
-Returns summary statistics (mean, first and third quartile) of the
-pairwise dissimilarity values.
+optionally grouped by a variable in the \code{event} table (e.g. year)
+and/or by taxon group (guild). Returns summary statistics (mean, first and
+third quartile) of the pairwise dissimilarity values.
 }
 \details{
 The Simpson dissimilarity index is computed for each pair of events as:
@@ -56,4 +65,12 @@ calc_betadiv(mzb)
 # Beta diversity per year
 calc_betadiv(mzb, group_by_col = "year")
 
+# Beta diversity per year, separately within each taxon group
+dat <- add_taxon_group(mzb, groups = list(Crustacea = c("Gammaridae",
+                                                        "Asellidae")))
+calc_betadiv(dat, group_by_col = "year", taxon_group = "taxonGroup")
+
+}
+\seealso{
+\code{\link{add_taxon_group}}
 }

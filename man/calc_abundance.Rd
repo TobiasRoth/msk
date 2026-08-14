@@ -4,7 +4,7 @@
 \alias{calc_abundance}
 \title{Calculate abundance per sampling event}
 \usage{
-calc_abundance(dat, method = "total")
+calc_abundance(dat, method = "total", taxon_group = NULL)
 }
 \arguments{
 \item{dat}{A list with at least two elements:
@@ -25,17 +25,28 @@ rows per taxon), then averaged across taxa. Result column:
 \code{abundance_mean}. Less sensitive to dominant taxa than
 \code{"total"}.
 }}
+
+\item{taxon_group}{An optional character string giving the name of a column
+in \code{dat$occurrence} that assigns each taxon to a group (guild), e.g.
+created with \code{\link{add_taxon_group}}. If \code{NULL} (the default),
+abundance is calculated over all taxa.}
 }
 \value{
 The input list \code{dat} with its \code{event} component modified.
 A numeric column is added (\code{abundance} or \code{abundance_mean},
 depending on \code{method}). Events with no occurrences receive \code{0}.
+
+If \code{taxon_group} is given, one column per group is added instead,
+named \code{abundance_<group>} (or \code{abundance_mean_<group>}).
+Events without records of a group receive \code{0}. Occurrences with a
+missing (\code{NA}) group value are ignored.
 }
 \description{
 Calculates abundance for each sampling event and attaches the result
 as a new column to the \code{event} table. Two methods are available:
 total abundance (sum of all individuals) or mean abundance per taxon
-(mean of per-taxon individual counts).
+(mean of per-taxon individual counts). Optionally, abundance is calculated
+separately for each taxon group (guild).
 }
 \examples{
 dat <- calc_abundance(mzb)
@@ -44,4 +55,13 @@ head(dat$event)
 dat <- calc_abundance(mzb, method = "mean_per_taxon")
 head(dat$event)
 
+# Separately per taxon group
+dat <- add_taxon_group(mzb, groups = list(Crustacea = c("Gammaridae",
+                                                        "Asellidae")))
+dat <- calc_abundance(dat, taxon_group = "taxonGroup")
+head(dat$event)
+
+}
+\seealso{
+\code{\link{add_taxon_group}}
 }

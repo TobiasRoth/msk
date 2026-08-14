@@ -49,13 +49,15 @@ digraph {
 ")
 ```
 
-This vignette is structured in four parts:
+This vignette is structured in five parts:
 
 1. **Data structure** — the Darwin Core list format expected by `msk`
 2. **Importing your own data** — converting a flat table with `as_msk()`
 3. **Indicator functions** — how each function works, illustrated with
    macroinvertebrate data (`mzb`)
-4. **Complete example** — a full analysis of Swiss NAWA fish monitoring data
+4. **Taxon groups (guilds)** — calculating every indicator separately for
+   subsets of the community, e.g. insects vs. the rest
+5. **Complete example** — a full analysis of Swiss NAWA fish monitoring data
    (`fisch`), including a custom biomass metric
 
 ```{r setup, message = FALSE}
@@ -429,6 +431,136 @@ ggplot(gamma_indexed, aes(x = year, y = index)) +
     title = "Gamma-Diversität MZB (Index)",
     x     = "Zeitperiode",
     y     = "Index [2012 = 100]"
+  )
+```
+
+---
+
+# Taxon groups (guilds)
+
+Often the interesting question is not how the whole community changes, but how
+a particular part of it changes — insects vs. the rest, cold-water vs.
+warm-water species, specialists vs. generalists, migratory vs. resident fish.
+In `msk` such a subset is called a **taxon group** (guild).
+
+The workflow has two steps:
+
+1. `add_taxon_group()` writes a group label for every taxon into
+   `dat$occurrence`.
+2. All `calc_*()` functions take a `taxon_group` argument naming that column
+   and then report the indicator separately for each group.
+
+## Defining the groups
+
+`add_taxon_group()` accepts either a named list of taxa or a lookup table.
+Here we split the macroinvertebrate community into insects and everything
+else. `mzb` uses IBCH taxa, so we list the non-insect taxa and let everything
+that is not on that list default to `Insecta`:
+
+```{r guild-define}
+non_insects <- c(
+  "Amphipoda", "Ancylidae", "Asellidae", "Astacidae", "Bithyniidae",
+  "BRYOZOA", "Cambaridae", "Cnidaria", "CNIDARIA", "Corbiculidae",
+  "Dendrocoelidae", "Dreissenidae", "Dugesiidae", "Erpobdellidae",
+  "Gammaridae", "Glossiphoniidae", "Hirudidae (Tachet)", "Hydracarina",
+  "Hydrobiidae", "Lymnaeidae", "Nemathelminthes", "Neritidae",
+  "Oligochaeta", "Physidae", "Piscicolidae", "Planariidae", "Planorbidae",
+  "PORIFERA", "Sphaeriidae", "Valvatidae", "Viviparidae"
+)
+
+mzb_guild <- add_taxon_group(
+  mzb,
+  groups  = list(other = non_insects),
+  default = "Insecta"
+)
+
+table(mzb_guild$occurrence$taxonGroup)
+```
+
+A lookup table works as well, which is usually more convenient when the
+assignment comes from a trait database:
+
+```{r guild-lookup, eval = FALSE}
+lookup <- data.frame(
+  taxonID    = c("Baetidae", "Gammaridae", "Chironomidae"),
+  taxonGroup = c("Insecta", "Crustacea", "Insecta")
+)
+
+add_taxon_group(mzb, groups = lookup)
+```
+
+Taxa that are not covered by `groups` receive the label given in `default`
+(`"other"` by default). Setting `default = NULL` leaves them as `NA`, in which
+case they are **excluded** from all group-wise calculations — useful if the
+guild is only defined for part of the community.
+
+## Event-level indicators per group
+
+Event-level functions add one column per group, named
+`<indicator>_<group>`, so the `event` table keeps one row per event:
+
+```{r guild-event}
+mzb_guild <- mzb_guild %>%
+  calc_alphadiv(taxon_group = "taxonGroup") %>%
+  calc_abundance(taxon_group = "taxonGroup")
+
+mzb_guild$event %>%
+  select(eventID, year, alphadiv_Insecta, alphadiv_other,
+         abundance_Insecta, abundance_other) %>%
+  head()
+```
+
+Because the groups are mutually exclusive, the group columns of `alphadiv`
+and `abundance` add up to the values of the ungrouped calculation.
+
+## Group-level indicators per group
+
+`calc_gammadiv()` and `calc_betadiv()` add the taxon group as an additional
+row dimension (long format). For beta diversity this means that events are
+compared using only the taxa of that group:
+
+```{r guild-group-level}
+calc_gammadiv(mzb_guild, group_by_col = "year", taxon_group = "taxonGroup")
+
+calc_betadiv(mzb_guild, group_by_col = "year", taxon_group = "taxonGroup")
+```
+
+## Indices per group
+
+When normalising indicators, each group needs its own reference value. Pass
+the group column to the `by` argument of `calc_indicator_index()`, otherwise
+all groups would be normalised against the first reference row:
+
+```{r guild-index}
+gamma_guild <- calc_gammadiv(
+  mzb_guild,
+  group_by_col = "year",
+  taxon_group  = "taxonGroup"
+)
+
+gamma_guild_indexed <- calc_indicator_index(
+  gamma_guild,
+  value_col = "gammadiv",
+  group_col = "year",
+  ref_value = 2012,
+  by        = "taxonGroup"
+)
+
+gamma_guild_indexed
+```
+
+```{r guild-plot}
+ggplot(gamma_guild_indexed,
+       aes(x = year, y = index, colour = taxonGroup)) +
+  geom_hline(yintercept = 100, linetype = 2) +
+  geom_point(size = 2) +
+  geom_line() +
+  scale_x_continuous(breaks = campaigns) +
+  labs(
+    title  = "Gamma-Diversität MZB nach Artengruppe (Index)",
+    x      = "Zeitperiode",
+    y      = "Index [2012 = 100]",
+    colour = "Artengruppe"
   )
 ```
 

@@ -4,7 +4,7 @@
 \alias{calc_gammadiv}
 \title{Calculate gamma diversity}
 \usage{
-calc_gammadiv(dat, group_by_col = NULL)
+calc_gammadiv(dat, group_by_col = NULL, taxon_group = NULL)
 }
 \arguments{
 \item{dat}{A list with at least two elements:
@@ -19,17 +19,23 @@ columns \code{eventID} and \code{taxonID}.
 column in \code{dat$event} to group by (e.g. \code{"year"}).
 If \code{NULL} (the default), gamma diversity is computed across all
 events without grouping.}
+
+\item{taxon_group}{An optional character string giving the name of a column
+in \code{dat$occurrence} that assigns each taxon to a group (guild), e.g.
+created with \code{\link{add_taxon_group}}. If given, gamma diversity is
+reported separately for each group (one row per group, in addition to
+\code{group_by_col}). Occurrences with a missing (\code{NA}) group value
+are ignored.}
 }
 \value{
-A tibble. If \code{group_by_col} is provided, the tibble contains one
-row per group with columns for the grouping variable and \code{gammadiv}.
-If \code{group_by_col} is \code{NULL}, a single-row tibble with
-\code{gammadiv}.
+A tibble with one row per group and a column \code{gammadiv}. Columns for
+\code{group_by_col} and \code{taxon_group} are included if supplied. If
+neither is supplied, a single-row tibble with \code{gammadiv}.
 }
 \description{
 Calculates gamma diversity (total number of distinct taxa) across all
 sampling events, optionally grouped by a variable in the \code{event}
-table (e.g. year).
+table (e.g. year) and/or by taxon group (guild).
 }
 \details{
 Gamma diversity is the total number of distinct \code{taxonID} values
@@ -44,4 +50,12 @@ calc_gammadiv(mzb)
 # Gamma diversity per year
 calc_gammadiv(mzb, group_by_col = "year")
 
+# Gamma diversity per year and taxon group
+dat <- add_taxon_group(mzb, groups = list(Crustacea = c("Gammaridae",
+                                                        "Asellidae")))
+calc_gammadiv(dat, group_by_col = "year", taxon_group = "taxonGroup")
+
+}
+\seealso{
+\code{\link{add_taxon_group}}
 }

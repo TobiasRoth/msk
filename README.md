@@ -28,6 +28,7 @@ library(msk)
 | Function | Type | Description |
 |:---|:---|:---|
 | `as_msk()` | import | Convert a flat species table to the msk data structure |
+| `add_taxon_group()` | preparation | Assign taxa to groups (guilds), e.g. insects vs. the rest |
 | `calc_alphadiv()` | event-level | Number of distinct taxa per event |
 | `calc_abundance()` | event-level | Total or mean-per-taxon abundance per event |
 | `calc_gammadiv()` | group-level | Total distinct taxa across events (optionally per group) |
@@ -37,6 +38,12 @@ library(msk)
 Event-level functions add a column to the `event` table and return the modified
 data list, so they can be chained with `%>%`. Group-level functions return a
 summary tibble.
+
+All `calc_*()` functions take a `taxon_group` argument. If a taxon group
+(guild) column is supplied, the indicator is calculated separately for each
+group: event-level functions add one column per group
+(`alphadiv_Insecta`, `alphadiv_other`, …), group-level functions add one row
+per group.
 
 ## Data structure
 
@@ -65,6 +72,12 @@ head(dat$event)
 # Group-level indicators: gamma and beta diversity per year
 calc_gammadiv(mzb, group_by_col = "year")
 calc_betadiv(mzb, group_by_col = "year")
+
+# Indicators per taxon group (guild): here Crustacea vs. the rest
+dat <- mzb %>%
+  add_taxon_group(groups = list(Crustacea = c("Gammaridae", "Asellidae")))
+
+calc_gammadiv(dat, group_by_col = "year", taxon_group = "taxonGroup")
 ```
 
 ## Example datasets
@@ -82,8 +95,8 @@ federal fish data repositories.
 ## Documentation
 
 A vignette covers the full workflow — data structure, all indicator functions,
-chaining, visualisation with `ggplot2`, index normalisation, and a complete
-fish data analysis:
+chaining, visualisation with `ggplot2`, index normalisation, taxon groups
+(guilds), and a complete fish data analysis:
 
 ```r
 # Install with vignettes
